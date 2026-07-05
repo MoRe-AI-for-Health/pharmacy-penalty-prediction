@@ -1,0 +1,90 @@
+# ============================================================
+# COMPANY DATA — NEVER COMMIT (confidentiality requirement)
+# ============================================================
+Kronans_Data/
+
+# ============================================================
+# DATA FILES OF ANY KIND
+# ============================================================
+*.csv
+*.xlsx
+*.xls
+*.parquet
+*.feather
+
+# ============================================================
+# TRAINED MODEL FILES
+# ============================================================
+*.pkl
+*.joblib
+*.h5
+*.pt
+*.pth
+
+# ============================================================
+# BACKUP / DISCARDED / EXPERIMENTAL NOTEBOOKS
+# ============================================================
+FinalProcess_v3c_backup.ipynb
+FinalProcess_v4_bak.ipynb
+second_approach.ipynb
+
+# ============================================================
+# PERSONAL, ADMIN, AND SUPERVISOR DOCUMENTS
+# ============================================================
+*.pdf
+*.docx
+*.doc
+MEETINGS/
+LINKEDIN/
+0 NEXT STEP/
+a Theory/
+00standard*/
+supervision*/
+First-meeting-*/
+Second-meeting-*/
+Proposal_*.docx
+
+# ============================================================
+# INTERNAL THESIS ADMIN (not code-relevant)
+# ============================================================
+md_files/feedback_supervisor_maria.md
+md_files/ch1_maria_changes.md
+md_files/maria_comments_ch4_responses.md
+md_files/thesis_edits_ch1_to_ch5_2026-06-06.md
+md_files/thesis_status_report_2026-06-03.md
+md_files/email_maria_wordcount_draft.md
+md_files/lastmeeting.md
+md_files/thesis_standard.md
+md_files/dsv_instructions_checklist_2026-06-06.md
+md_files/project_thesis_overview.md
+md_files/project_introduction_status.md
+md_files/user_sam_profile.md
+md_files/thesis_articles.md
+md_files/practical.md
+
+# ============================================================
+# TEMP / SYSTEM / IDE FILES
+# ============================================================
+.claude/
+tmp_img_check/
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.ipynb_checkpoints/
+**/.ipynb_checkpoints/
+.vscode/
+*.code-workspace
+*.tmp
+*.log
+.DS_Store
+Thumbs.db
+
+# Misc generated files at root (not part of thesis figures)
+data_quality_chart.png
+fig_label_quality.png
+fig_standardisation.png
+system order flow.png
+
+# Stray temp output files
+s*tmpreport*.txt
