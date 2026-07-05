@@ -238,4 +238,4 @@ joblib
 
 If you use this methodology, please cite the thesis:
 
-> [Your full name]. (2026). *[Thesis title]*. MSc Thesis, Department of Computer and Systems Sciences (DSV), Stockholm University.
+> Mohammad Rezaeian. (2026). *Cost-Sensitive Machine Learning for B-Pack Penalty Prediction in Pharmacy Procurement*. MSc Thesis, Department of Computer and Systems Sciences (DSV), Stockholm University.
