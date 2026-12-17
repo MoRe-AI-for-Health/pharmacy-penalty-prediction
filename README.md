@@ -182,6 +182,12 @@ RF top-1,000 flags caught 80 actual penalties from 980,503 orders. Random select
 
 ---
 
+## From Model to App
+
+The trained model is also wired into a local decision-support app: a reviewer gives it one week, it scores every order, and surfaces the 100 most worth a human check, with a suggested corrected quantity and a reason tag per order. **It is a local prototype only** — it runs on one machine with no live data connection, has never touched a live order feed, and is not a deployed service. Code: [`app/`](app/) (FastAPI + React). No data or trained model files are included; see [`app/README.md`](app/README.md) for details.
+
+---
+
 ## Repository Structure
 
 ```

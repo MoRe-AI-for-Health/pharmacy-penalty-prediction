@@ -2,6 +2,10 @@
 # COMPANY DATA — NEVER COMMIT (confidentiality requirement)
 # ============================================================
 Kronans_Data/
+app/data/
+*.db
+*.sqlite
+*.sqlite3
 
 # ============================================================
 # DATA FILES OF ANY KIND
