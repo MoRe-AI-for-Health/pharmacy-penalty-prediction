@@ -32,6 +32,7 @@ frontend/      -> React + TypeScript review screen
 
 ```bash
 # backend
+pip install -r requirements.txt
 uvicorn api:app --reload          # http://127.0.0.1:8000
 
 # frontend, in a separate terminal
@@ -39,6 +40,23 @@ cd frontend
 npm install
 npm run dev                       # http://127.0.0.1:5173
 ```
+
+## Tests
+
+`tests/test_core.py` covers the rule logic and the input-validation guards below, using made-up numbers, not the real data:
+
+```bash
+pip install pytest
+pytest tests/test_core.py
+```
+
+## Security notes
+
+Since this is a single-user local tool, these matter less in practice than they would for a shared service, but they're handled anyway:
+
+- **Network perimeter.** The API only accepts requests whose `Host` header is `127.0.0.1`/`localhost` (`TrustedHostMiddleware`), closing a DNS-rebinding gap where a malicious page open in the same browser could otherwise reach it.
+- **Input validation and resource limits.** Date ranges are checked for a real `YYYY-MM-DD` format and capped at 31 days; `n` and `chronic_override_n` are bounded; and the in-memory result cache (`core/pipeline.py`) keeps only the 50 most recently used entries instead of growing without limit.
+- **Data stays off the shared path.** The real order/pricing data and the trained model never leave the local machine and are excluded from version control (see `.gitignore`); only the processing logic is published here.
 
 ## Status
 

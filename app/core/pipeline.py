@@ -11,6 +11,9 @@ week isn't recomputed on every API call within one server run. A real
 production version would precompute this on a schedule instead of on
 first request, noted as a known simplification, not hidden.
 """
+from collections import OrderedDict
+from datetime import datetime
+
 import numpy as np
 import pandas as pd
 
@@ -24,7 +27,44 @@ from .scoring import load_model, score_orders
 from .suggest import bb_rule_status, suggested_order_qty, real_penalty_sek
 from .prioritize import select_top_n, classify_root_cause
 
-_CACHE = {}
+MAX_WEEK_SPAN_DAYS = 31
+_CACHE_MAX_ENTRIES = 50
+_CACHE = OrderedDict()
+
+
+class InvalidWeekRange(ValueError):
+    """Raised when week_start/week_end aren't real 'YYYY-MM-DD' dates, or
+    don't describe a sane, bounded range. Kept separate from a plain
+    ValueError so callers (the API) can tell "bad input" apart from
+    "something broke while computing," and answer each with the right
+    HTTP status.
+    """
+
+
+def _validate_week_range(week_start, week_end):
+    try:
+        start = datetime.strptime(week_start, "%Y-%m-%d")
+        end = datetime.strptime(week_end, "%Y-%m-%d")
+    except (TypeError, ValueError):
+        raise InvalidWeekRange("week_start and week_end must be 'YYYY-MM-DD' dates")
+    if end <= start:
+        raise InvalidWeekRange("week_end must be after week_start")
+    if (end - start).days > MAX_WEEK_SPAN_DAYS:
+        raise InvalidWeekRange(f"week_start to week_end can't span more than {MAX_WEEK_SPAN_DAYS} days")
+
+
+def _cache_get(key):
+    if key not in _CACHE:
+        return None
+    _CACHE.move_to_end(key)  # mark as recently used
+    return _CACHE[key]
+
+
+def _cache_put(key, value):
+    _CACHE[key] = value
+    _CACHE.move_to_end(key)
+    while len(_CACHE) > _CACHE_MAX_ENTRIES:
+        _CACHE.popitem(last=False)  # drop the least-recently-used entry
 
 
 def _load_week_orders(week_start, week_end, clean_dir):
@@ -60,10 +100,23 @@ def build_review_table(week_start, week_end, n=100, chronic_override_n=20,
     Supplier, Risk %, Root Cause, Times Penalized, Last Penalized,
     BB Rule Status, Current BPack Size, Pack Price, Current Ordered Qty,
     Suggested Order Qty, Est. Penalty Exposure, selection_reason.
+
+    Raises InvalidWeekRange before touching any data if week_start/
+    week_end aren't real dates or span more than MAX_WEEK_SPAN_DAYS, so a
+    bad or hostile date range can't trigger a load of the big source
+    files at all, and the in-memory cache (bounded to
+    _CACHE_MAX_ENTRIES, oldest entry dropped first) can't be grown
+    without limit just by asking for many different ranges.
     """
+    _validate_week_range(week_start, week_end)
+    n = max(1, min(int(n), 500))
+    chronic_override_n = max(0, min(int(chronic_override_n), 200))
+
     cache_key = (week_start, week_end, n, chronic_override_n)
-    if use_cache and cache_key in _CACHE:
-        return _CACHE[cache_key].copy()
+    if use_cache:
+        cached = _cache_get(cache_key)
+        if cached is not None:
+            return cached.copy()
 
     orders = _load_week_orders(week_start, week_end, clean_dir)
     pricelist = load_pricelist(clean_dir)
@@ -132,5 +185,5 @@ def build_review_table(week_start, week_end, n=100, chronic_override_n=20,
     top["batch_week"] = week_start
 
     if use_cache:
-        _CACHE[cache_key] = top.copy()
+        _cache_put(cache_key, top.copy())
     return top

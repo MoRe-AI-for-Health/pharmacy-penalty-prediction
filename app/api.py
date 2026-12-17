@@ -19,15 +19,23 @@ from pathlib import Path
 from typing import Literal, Optional
 
 import pandas as pd
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.middleware.trustedhost import TrustedHostMiddleware
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
 from core.db import get_connection, save_decision, get_decisions, acceptance_rate
-from core.pipeline import build_review_table
+from core.pipeline import build_review_table, InvalidWeekRange
 
 app = FastAPI(title="Penalty Review Copilot API")
+
+# Rejects any request whose Host header isn't one of these, closing the
+# DNS-rebinding gap: without this, a page open in the same browser on a
+# different (malicious) site could still reach this API by sending
+# requests that claim to be for 127.0.0.1, since the browser doesn't
+# enforce same-origin on the way OUT, only on reading the response back.
+app.add_middleware(TrustedHostMiddleware, allowed_hosts=["127.0.0.1", "localhost"])
 
 # Local frontend dev server only (Vite's default port). This is still
 # entirely on-machine, "cross-origin" here just means "different port on
@@ -69,13 +77,26 @@ def health():
 
 
 @app.get("/review-table")
-def review_table(week_start: str, week_end: str, n: int = 100, chronic_override_n: int = 20):
+def review_table(
+    week_start: str,
+    week_end: str,
+    n: int = Query(100, ge=1, le=500),
+    chronic_override_n: int = Query(20, ge=0, le=200),
+):
     """Returns the review table for one week. Dates as 'YYYY-MM-DD'.
     Computed fresh the first time a week is asked for, cached in memory
     after that (see core/pipeline.py), so repeat calls are fast.
+
+    `n` and `chronic_override_n` are bounded above so a caller can't make
+    one request hold an unbounded amount of memory. `week_start`/
+    `week_end` are checked in build_review_table (date format, sane
+    range) rather than here, so the same check applies whether this is
+    called from the API or directly from a script.
     """
     try:
         table = build_review_table(week_start, week_end, n=n, chronic_override_n=chronic_override_n)
+    except InvalidWeekRange as e:
+        raise HTTPException(status_code=400, detail=str(e))
     except FileNotFoundError as e:
         raise HTTPException(status_code=500, detail=f"Data file not found: {e}")
     display_cols = [
